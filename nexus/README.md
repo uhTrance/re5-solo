@@ -7,7 +7,7 @@ Text for the RE5 Solo page on Nexus Mods (Resident Evil 5), ready to paste.
 | Field | Value |
 |---|---|
 | Mod name | RE5 Solo |
-| Version | 1.1.1 |
+| Version | 1.1.2 |
 | Category | Gameplay (or the closest Nexus offers for RE5) |
 | Summary | Play Resident Evil 5's story alone, as Chris or Sheva, and Lost in Nightmares as Jill. The partner is never spawned, and every co-op moment (doors, elevators, boosts, levers, cranks, boxes, QTEs, boss holds) is reworked for one player. Steam Gold Edition only. |
 | Description | paste `description.bbcode` (BBCode editor) |
@@ -18,13 +18,19 @@ Text for the RE5 Solo page on Nexus Mods (Resident Evil 5), ready to paste.
 
 | Field | Value |
 |---|---|
-| Upload | `dist/RE5 Solo 1.1.1.zip` (the same zip as the GitHub release) |
+| Upload | `dist/RE5 Solo 1.1.2.zip` (the same zip as the GitHub release) |
 | File name | RE5 Solo |
-| Version | 1.1.1 |
+| Version | 1.1.2 |
 | Category | Main files |
 | Description | Launcher (installs, updates and uninstalls the mod) plus Read me. Run RE5 Solo Launcher.exe and click Install. |
 
 ## Changelog
+
+1.1.2
+
+- New launcher option, "No airboat hint": the game crashed in Japanese or Chinese when the mod showed the 3-1
+  airboat controls. Ticking it turns the hint off and opens the controls in a text file, in every language the
+  game supports.
 
 1.1.1
 

@@ -1,6 +1,6 @@
 # Known issues
 
-Current as of 1.1.1 (2026-11-17). The mod has not had a full playthrough of every chapter, so expect softlocks
+Current as of 1.1.2 (2026-12-08). The mod has not had a full playthrough of every chapter, so expect softlocks
 that aren't listed here. Saves are backed up automatically to `re5_solo_saves` next to the game's exe.
 
 ## Open bugs
@@ -22,6 +22,11 @@ that aren't listed here. Saves are backed up automatically to `re5_solo_saves` n
   prompt; as Sheva the mod plays the same crouch on her, with Chris's values as a guess. She seems to get hit
   sometimes anyway.
 - **2-3 jeep:** a stray orange aim arc shows on screen.
+- **2-3 jeep turret won't fire to the right** for one player (reported 2026-12-01, playing as Chris). Not
+  reproduced yet; the mod puts the player in the partner's empty turret slot too, which may be the cause.
+- **3-1 airboat hint in Japanese or Chinese:** the game crashes showing the mod's controls hint, which is
+  built from the Latin font. Tick "No airboat hint" in the launcher (1.1.2): it opens the controls in a text
+  file instead.
 - **120fps fix on stairs:** some stairs (e.g. Lost in Nightmares' area 700) still catch a little at 120 fps, mostly on
   corners. The fix now widens the step only while that frees the player and backs off on stairs, where it made things worse.
 
