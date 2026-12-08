@@ -98,6 +98,10 @@ void CloseHint() {
 
 // Game thread only. `text` may hold '\n'; characters the font table lacks are dropped.
 bool ShowHint(const char* text, float seconds, int mode) {
+    // The text is made of the Latin font's glyph codes; with the Japanese or Chinese font the game crashed showing
+    // it (the 3-1 airboat controls, reported 2026-12-08). The launcher's "No mod hints" switch leaves it out.
+    static const bool off = MarkerFile("re5_solo_nohints.txt");
+    if (off) return false;
     auto sm = *reinterpret_cast<BYTE**>(kMessage);
     auto files = sm ? At<BYTE*>(sm, kFiles) : nullptr;
     if (!files) return false;

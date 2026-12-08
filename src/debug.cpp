@@ -45,10 +45,16 @@ void LogStack(DWORD esp) {
 }
 
 LONG CALLBACK OnWatch(EXCEPTION_POINTERS* ep) {
-    if (ep->ExceptionRecord->ExceptionCode != EXCEPTION_SINGLE_STEP || !g_watchAddr) return EXCEPTION_CONTINUE_SEARCH;
+    if (ep->ExceptionRecord->ExceptionCode != EXCEPTION_SINGLE_STEP) return EXCEPTION_CONTINUE_SEARCH;
     CONTEXT* c = ep->ContextRecord;
     if (!(c->Dr6 & 1)) return EXCEPTION_CONTINUE_SEARCH;
     c->Dr6 = 0;
+    // A hit while the watch is being cleared (another thread may still have DR0 armed): ours, swallowed. Passed on,
+    // nothing else handles it and the game closes (logged 2026-12-03, a core reload with F10's watch on).
+    if (!g_watchAddr) {
+        c->Dr7 &= ~0xF0003u;
+        return EXCEPTION_CONTINUE_EXECUTION;
+    }
     if (g_anyWrite) {
         // A writer is the instruction and the low byte it wrote: one set-state function writes every state.
         DWORD key = c->Eip ^ (DWORD(*reinterpret_cast<volatile BYTE*>(g_watchAddr)) << 24);
@@ -194,6 +200,7 @@ void DebugShutdown() {
         g_watchAddr = 0;
         SetWatch(0);
     }
+    if (g_handler) Sleep(50);  // a thread caught mid-hit finishes in OnWatch before the handler goes
     if (g_handler) RemoveVectoredExceptionHandler(g_handler);
     g_handler = nullptr;
 }

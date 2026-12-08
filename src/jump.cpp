@@ -54,6 +54,8 @@ struct ScriptJump {
     Jump to;
 };
 constexpr ScriptJump kScripted[] = {
+    {109, {111, 0, -1}},  // 2-3: the first jeep run to the second (it ends in a script, no exit; jumped 2026-12-03)
+    {200, {202, 0, -1}},  // 3-1 part 1 to part 2, through the four-slate door (a use-item, no exit; walked 2026-12-03)
     {601, {100, 0, 1100}},  {602, {100, 0, 1010}},  {606, {200, 0, 4200}},  {607, {205, 0, 5400}},
     {610, {508, 0, 11600}}, {612, {506, 0, 11400}}, {616, {700, 0, 14100}}, {618, {702, 0, 15100}},
     {701, {705, 0, -1}},    {704, {619, 0, 15800}}, {706, {617, 0, 14800}},
@@ -98,8 +100,73 @@ void Request(const Jump& j, const char* why) {
 
 }  // namespace
 
+namespace {
+
+// re5_solo_keys_now.txt (a testing tool, deleted once read): every key item an unused use-item door in the area
+// needs (uOmUseItem, piano.cpp: +0x1970 used, +0x1980 count, +0x198C entries with +0xA0 type 0 = key item, +4 id)
+// goes into the player's key items (Stage() +0x232E8, 8 ids, one byte each). An empty slot is taken to be the value
+// most slots share.
+constexpr DWORD kUseItemVtable = 0x1016B20, kUsed = 0x1970, kNeedCount = 0x1980, kNeeds = 0x198C;
+constexpr DWORD kKeyItems = 0x232E8;
+
+void GiveDoorKeys() {
+    BYTE* stage = Stage();
+    if (!stage) return;
+    BYTE* keys = stage + kKeyItems;
+    Log("keys: held %02X %02X %02X %02X %02X %02X %02X %02X", keys[0], keys[1], keys[2], keys[3], keys[4], keys[5],
+        keys[6], keys[7]);
+    int best = 0;
+    BYTE empty = 0;
+    for (int i = 0; i < 8; ++i) {
+        int n = 0;
+        for (int k = 0; k < 8; ++k) n += keys[k] == keys[i];
+        if (n > best) best = n, empty = keys[i];
+    }
+    if (best < 2) {
+        Log("keys: no empty slot to be sure of, nothing given");
+        return;
+    }
+    __try {
+        ForEachUnit([&](BYTE* u) {
+            if (At<DWORD>(u, 0) != kUseItemVtable && !IsHooked(u, kUseItemVtable)) return;
+            DWORD count = At<DWORD>(u, kNeedCount);
+            auto needs = At<BYTE**>(u, kNeeds);
+            Log("keys: door %p at %.0f %.0f %.0f, used %d, needs %lu", u, At<float>(u, 0x30), At<float>(u, 0x34),
+                At<float>(u, 0x38), At<BYTE>(u, kUsed), count);
+            if (At<BYTE>(u, kUsed) || !needs || count == 0 || count > 8) return;
+            for (DWORD i = 0; i < count; ++i) {
+                if (!needs[i] || At<BYTE>(needs[i], 0xA0) != 0) continue;
+                BYTE id = static_cast<BYTE>(At<DWORD>(needs[i], 4));
+                bool held = false;
+                for (int k = 0; k < 8; ++k) held |= keys[k] == id;
+                if (held) continue;
+                for (int k = 0; k < 8; ++k)
+                    if (keys[k] == empty) {
+                        keys[k] = id;
+                        Log("keys: gave key item %02X (slot %d) for door %p", id, k, u);
+                        break;
+                    }
+            }
+        });
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        Log("keys: fault while reading the doors");
+    }
+}
+
+}  // namespace
+
 // Watcher thread.
 void JumpTick() {
+    {
+        char keysNow[MAX_PATH];
+        GetModuleFileNameA(nullptr, keysNow, MAX_PATH);
+        char* s = strrchr(keysNow, '\\');
+        lstrcpyA(s ? s + 1 : keysNow, "re5_solo_keys_now.txt");
+        if (GetFileAttributesA(keysNow) != INVALID_FILE_ATTRIBUTES) {
+            DeleteFileA(keysNow);
+            GiveDoorKeys();
+        }
+    }
     static DWORD last;
     if (GetTickCount() - last < 100) return;
     last = GetTickCount();
@@ -109,9 +176,19 @@ void JumpTick() {
     char* slash = strrchr(now, '\\');
     lstrcpyA(slash ? slash + 1 : now, "re5_solo_jump_now.txt");
     if (GetFileAttributesA(now) != INVALID_FILE_ATTRIBUTES) {
-        bool ok = ReadJump("re5_solo_jump_now.txt", j);
-        DeleteFileA(now);  // read once, good or bad (a bad one was logged every 100 ms)
-        if (ok) Request(j, "re5_solo_jump_now.txt");
+        char first = 0;
+        if (FILE* f = fopen(now, "r")) {
+            first = static_cast<char>(fgetc(f));
+            fclose(f);
+        }
+        if (first == 'n') {  // "next": what F11 does, from outside the game
+            DeleteFileA(now);
+            if (NextArea(j)) Request(j, "re5_solo_jump_now.txt, next");
+        } else {
+            bool ok = ReadJump("re5_solo_jump_now.txt", j);
+            DeleteFileA(now);  // read once, good or bad (a bad one was logged every 100 ms)
+            if (ok) Request(j, "re5_solo_jump_now.txt");
+        }
     }
     static bool wasDown;
     DWORD pid = 0;

@@ -1,5 +1,17 @@
 # RE5 Solo
 
+> [!IMPORTANT]
+> ## PLEASE READ: the 3-1 airboat controls
+>
+> | | Controller | Keyboard and mouse |
+> |---|---|---|
+> | **Drive** | Right Stick Up | W |
+> | **Aim** | RT / R2 | Right Mouse Button |
+>
+> The mod shows these on screen when you board the airboat at the start of Chapter 3-1. **Playing in Japanese
+> or Chinese?** The game crashes showing that hint in those languages, so tick **No airboat hint** in the
+> launcher: the launcher then opens a text file with these controls in every language the game supports.
+
 A solo Resident Evil 5 story mode. The partner (Sheva by default) is never spawned, and each co-op moment is
 reworked so one player can do it. There is no ghost partner. The removed character still appears in in-engine
 cutscenes.

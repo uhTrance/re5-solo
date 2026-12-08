@@ -40,7 +40,7 @@ if errorlevel 1 goto :failed
 REM The launcher carries both DLLs (launcher.rc), so it is the one file to hand out.
 rc /nologo /i "%OUT_DIR%" /fo launcher.res "%S%launcher.rc"
 if errorlevel 1 goto :failed
-cl /nologo /std:c++20 /EHsc /O2 /MT /W4 /DNOMINMAX /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /Brepro "%S%launcher.cpp" "%S%scenefiles.cpp" "%S%update.cpp" launcher.res /Fe:"RE5 Solo Launcher.exe" /link /Brepro /SUBSYSTEM:WINDOWS /MANIFEST:EMBED user32.lib gdi32.lib shell32.lib ole32.lib comctl32.lib advapi32.lib dwmapi.lib winhttp.lib shlwapi.lib bcrypt.lib
+cl /nologo /utf-8 /std:c++20 /EHsc /O2 /MT /W4 /DNOMINMAX /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /Brepro "%S%launcher.cpp" "%S%scenefiles.cpp" "%S%update.cpp" launcher.res /Fe:"RE5 Solo Launcher.exe" /link /Brepro /SUBSYSTEM:WINDOWS /MANIFEST:EMBED user32.lib gdi32.lib shell32.lib ole32.lib comctl32.lib advapi32.lib dwmapi.lib winhttp.lib shlwapi.lib bcrypt.lib
 if errorlevel 1 goto :failed
 popd
 echo [build] SUCCESS  %OUT_DIR%\dinput8.dll, re5_solo_core.dll, RE5 Solo Launcher.exe

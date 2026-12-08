@@ -49,6 +49,7 @@ constexpr Setting kSettings[] = {
     {L"re5_solo_ndesuhalf.txt", L"Ndesu's main bulb at half health (2-3 boss, 13000)"},
     {L"re5_solo_borderless.txt", L"Borderless window (keeps running when you tab out)"},
     {L"re5_solo_120fps.txt", L"120fps fix (no getting stuck on scenery above 60 fps)"},
+    {L"re5_solo_nohints.txt", L"No airboat hint (3-1 crashes in Japanese / Chinese)"},
     {L"re5_solo_debug.txt", L"Debug keys (F9 / F10, F11 skips the area)"},
     {L"re5_solo_trace.txt", L"Script tracer (writes level-script steps to re5_solo.log)"},
 };
@@ -480,6 +481,7 @@ void Uninstall() {
     DeleteFileW(Path(kCore).c_str());
     if (Exists(Path(L"re5_solo_borderless.txt"))) SetFullScreen(true);
     for (const auto& s : kSettings) DeleteFileW(Path(s.file).c_str());
+    DeleteFileW(Path(L"RE5 Solo - Airboat controls.txt").c_str());  // written with the "No airboat hint" option
     RemoveSceneFiles(g_game);
     if (Exists(Path(kBackup)) && !Exists(Path(kLoader))) MoveFileW(Path(kBackup).c_str(), Path(kLoader).c_str());
     if (!Exists(Path(kLoader))) SetOverride(false);  // a restored dinput8.dll from another mod still needs it
@@ -501,10 +503,73 @@ void SetFullScreen(bool full) {
     if (Exists(ini)) WritePrivateProfileStringW(L"DISPLAY", L"FullScreen", full ? L"ON" : L"OFF", ini.c_str());
 }
 
+// With the airboat hint off, the controls it showed go in a text file in the game folder, opened for the player.
+constexpr wchar_t kControlsFile[] = L"RE5 Solo - Airboat controls.txt";
+// UTF-8 with a BOM (so Notepad reads it as UTF-8); this file is compiled with /utf-8 (build.bat).
+constexpr char kControlsText[] =
+    "\xEF\xBB\xBF"
+    "RE5 Solo - Airboat controls (3-1)\r\n"
+    "The on-screen hint is off, so here they are.\r\n"
+    "\r\n"
+    "English\r\n"
+    "  Drive: Right Stick Up, or W\r\n"
+    "  Aim:   RT / R2, or Right Mouse Button\r\n"
+    "\r\n"
+    "日本語 - エアボートの操作\r\n"
+    "  運転：右スティック上、または W\r\n"
+    "  構え：RT / R2、またはマウス右ボタン\r\n"
+    "\r\n"
+    "简体中文 - 气垫船操作\r\n"
+    "  驾驶：右摇杆向上，或 W\r\n"
+    "  瞄准：RT / R2，或鼠标右键\r\n"
+    "\r\n"
+    "繁體中文 - 氣墊船操作\r\n"
+    "  駕駛：右搖桿向上，或 W\r\n"
+    "  瞄準：RT / R2，或滑鼠右鍵\r\n"
+    "\r\n"
+    "Français - Commandes de l'hydroglisseur\r\n"
+    "  Conduire : stick droit vers le haut, ou W\r\n"
+    "  Viser : RT / R2, ou clic droit de la souris\r\n"
+    "\r\n"
+    "Deutsch - Steuerung des Propellerboots\r\n"
+    "  Fahren: rechter Stick nach oben oder W\r\n"
+    "  Zielen: RT / R2 oder rechte Maustaste\r\n"
+    "\r\n"
+    "Italiano - Comandi dell'idroscivolante\r\n"
+    "  Guida: levetta destra in alto, o W\r\n"
+    "  Mira: RT / R2, o tasto destro del mouse\r\n"
+    "\r\n"
+    "Español - Controles del aerodeslizador\r\n"
+    "  Conducir: stick derecho hacia arriba, o W\r\n"
+    "  Apuntar: RT / R2, o botón derecho del ratón\r\n"
+    "\r\n"
+    "Русский - Управление аэролодкой\r\n"
+    "  Движение: правый стик вверх или W\r\n"
+    "  Прицеливание: RT / R2 или правая кнопка мыши\r\n"
+    "\r\n"
+    "Polski - Sterowanie łodzią\r\n"
+    "  Płynięcie: prawa gałka w górę lub W\r\n"
+    "  Celowanie: RT / R2 lub prawy przycisk myszy\r\n"
+    "\r\n"
+    "Čeština - Ovládání člunu\r\n"
+    "  Řízení: pravá páčka nahoru, nebo W\r\n"
+    "  Míření: RT / R2, nebo pravé tlačítko myši\r\n";
+
+void ShowControlsFile() {
+    std::wstring path = Path(kControlsFile);
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return;
+    DWORD written = 0;
+    WriteFile(f, kControlsText, sizeof kControlsText - 1, &written, nullptr);
+    CloseHandle(f);
+    ShellExecuteW(g_window, L"open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+}
+
 void ToggleSetting(int i) {
     std::wstring path = Path(kSettings[i].file);
     bool on = !g_checked[i];
     if (!wcscmp(kSettings[i].file, L"re5_solo_borderless.txt")) SetFullScreen(!on);
+    if (on && !wcscmp(kSettings[i].file, L"re5_solo_nohints.txt")) ShowControlsFile();
     if (on) {
         HANDLE f = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (f == INVALID_HANDLE_VALUE) Fail(L"Could not save the setting.");
